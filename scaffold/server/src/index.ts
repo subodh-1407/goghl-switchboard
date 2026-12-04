@@ -6,7 +6,7 @@ import { getDb } from './db.js';
 import { getRedis } from './redis.js';
 import { createStore, knownWorkspace, nonempty } from './store.js';
 import { redisPrefix, startSender } from './sender.js';
-import { webhook } from './webhook.js';
+import { rejectUnreadableWebhook, requireSignature, webhook } from './webhook.js';
 import { createAuth } from './auth.js';
 import { attachSockets, startRelay } from './events.js';
 import { addApi } from './api.js';
@@ -25,7 +25,8 @@ const route = (handler: RequestHandler): RequestHandler => (req, res, next) => {
 };
 
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
-app.post('/webhooks/pigeon', express.raw({ type: () => true, inflate: false, limit: '1mb' }), webhook(store));
+app.post('/webhooks/pigeon', requireSignature,
+  express.raw({ type: () => true, inflate: false, limit: '1mb' }), rejectUnreadableWebhook, webhook(store));
 
 app.use('/__grader', (req, res, next) => {
   const supplied = Buffer.from(req.get('x-grader-token') ?? '');

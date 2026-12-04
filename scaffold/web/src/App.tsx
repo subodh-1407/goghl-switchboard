@@ -1,7 +1,7 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './styles.css';
 
-type User = { sub: string; name: string; workspaces: { id: string; role: string }[] };
+type User = { sub: string; workspaces: { id: string; role: string }[] };
 type Conversation = { contact: string; activity: string; assignee: string | null; closed: boolean };
 type Message = {
   _id: string; direction: 'inbound' | 'outbound'; text: string; occurredAt: string;
@@ -185,7 +185,7 @@ function Thread({ workspace, conversation, user, revision, changed }: {
 
 function Inbox({ workspace, user }: { workspace: string; user: User }) {
   const [items, setItems] = useState<Conversation[] | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Conversation | null>(null);
   const [pages, setPages] = useState(1);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
@@ -206,6 +206,7 @@ function Inbox({ workspace, user }: { workspace: string; user: User }) {
       }
       if (controller.signal.aborted) return;
       setItems([...rows.values()]);
+      setSelected(current => current && (rows.get(current.contact) ?? current));
       setMore(Boolean(cursor));
       setError('');
     }
@@ -215,7 +216,6 @@ function Inbox({ workspace, user }: { workspace: string; user: User }) {
     return () => controller.abort();
   }, [workspace, pages, revision, local]);
 
-  const conversation = items?.find(item => item.contact === selected);
   return (
     <main className="inbox">
       <aside className="conversations" aria-label="Inbox">
@@ -229,7 +229,7 @@ function Inbox({ workspace, user }: { workspace: string; user: User }) {
         <ul className="conversation-list">
           {items?.map(item => (
             <li key={item.contact}>
-              <button className="conversation" aria-pressed={selected === item.contact} onClick={() => setSelected(item.contact)}>
+              <button className="conversation" aria-pressed={selected?.contact === item.contact} onClick={() => setSelected(item)}>
                 <strong>{item.contact}</strong>
                 <span>{dateTime.format(new Date(item.activity))}</span>
                 <small>{item.closed ? 'Closed' : item.assignee ? (item.assignee === user.sub ? 'Assigned to you' : userName(item.assignee)) : 'Unassigned'}</small>
@@ -239,7 +239,7 @@ function Inbox({ workspace, user }: { workspace: string; user: User }) {
         </ul>
         {more && <button className="load-more" onClick={() => setPages(value => value + 1)}>Load more</button>}
       </aside>
-      {conversation ? <Thread key={conversation.contact} conversation={conversation} user={user}
+      {selected ? <Thread key={selected.contact} conversation={selected} user={user}
         workspace={workspace} revision={revision + ':' + local} changed={() => setLocal(value => value + 1)} />
         : <section className="thread-placeholder"><p>Select a conversation to read and reply.</p></section>}
     </main>
@@ -296,7 +296,7 @@ export function App() {
           {!workspace && <option value="">No workspaces</option>}
           {user.workspaces.map(entry => <option value={entry.id} key={entry.id}>{workspaceName(entry.id)}</option>)}
         </select></label>
-        <span className="account">{user.name}</span>
+        <span className="account">{userName(user.sub)}</span>
         <button onClick={() => void signOut()}>Sign out</button>
       </header>
       {error && <div role="alert" className="error">{error}</div>}

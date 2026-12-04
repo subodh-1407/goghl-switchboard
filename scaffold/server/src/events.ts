@@ -1,10 +1,10 @@
-﻿import type { Server } from 'node:http';
+import type { Server } from 'node:http';
 import type { Collection } from 'mongodb';
 import type { Redis } from 'ioredis';
 import { WebSocket, WebSocketServer } from 'ws';
 import { allowedOrigin, type Auth } from './auth.js';
 import { redisPrefix } from './sender.js';
-import { knownWorkspace, type Change, type Store } from './store.js';
+import { knownWorkspace, type ChangeSource, type Store } from './store.js';
 
 const eventKeys = (workspace: string) => {
   const prefix = redisPrefix + 'events:' + workspace;
@@ -20,22 +20,24 @@ const publish = `
   redis.call('HSET', KEYS[3], ARGV[1], seq)
 `;
 
-async function relay<T extends { _id: string; workspace: string; changes?: Change[] }>(collection: Collection<T>, redis: Redis) {
-  const pending = await collection.find({ 'changes.0': { $exists: true } } as never).limit(100).toArray();
+async function relay(collection: Collection<ChangeSource>, redis: Redis, store: Store) {
+  const pending = await collection.find({ 'changes.0': { $exists: true } }).limit(100).toArray();
   for (const document of pending) {
     const change = document.changes?.[0];
     if (!change) continue;
+    if (document.occurredAt && (change.type === 'message.inbound' || change.status === 'queued')) {
+      // Repair the inbox index if the API died after inserting the message.
+      await store.ensureConversation(document.workspace, document.contact, document.occurredAt);
+    }
     await redis.eval(publish, 3, ...eventKeys(document.workspace), change.id, JSON.stringify(change));
-    await collection.updateOne({ _id: document._id, 'changes.0.id': change.id } as never, {
-      $pop: { changes: -1 },
-    } as never);
+    await collection.updateOne({ _id: document._id, 'changes.0.id': change.id }, { $pop: { changes: -1 } });
   }
 }
 
 export function startRelay(store: Store, redis: Redis) {
   const poll = async () => {
     try {
-      await Promise.all([relay(store.messages, redis), relay(store.conversations, redis)]);
+      await Promise.all(store.changeSources.map(collection => relay(collection, redis, store)));
     } catch (error) {
       console.error('WebSocket event relay failed', error);
     } finally {
@@ -70,12 +72,20 @@ export function attachSockets(server: Server, auth: Auth, redis: Redis) {
         let seq = cursor;
         let timer: ReturnType<typeof setTimeout> | undefined;
         let sessionCheck = Date.now() + 15_000;
+        let responsive = true;
+        ws.on('pong', () => { responsive = true; });
         ws.on('error', () => ws.terminate());
         ws.on('close', () => clearTimeout(timer));
         const fetchEvents = async () => {
           if (ws.readyState !== WebSocket.OPEN) return;
           try {
             if (Date.now() >= sessionCheck) {
+              if (!responsive) {
+                ws.terminate();
+                return;
+              }
+              responsive = false;
+              ws.ping();
               const current = await auth.session(req.headers.cookie);
               if (!current?.workspaces.some(member => member.id === workspace)) {
                 ws.close(1008, 'Session expired');

@@ -1,4 +1,4 @@
-﻿import type express from 'express';
+import type express from 'express';
 import type { RequestHandler, Response } from 'express';
 import { allowedOrigin, type Auth, type Session } from './auth.js';
 import { knownWorkspace, nonempty, type Store } from './store.js';

@@ -1,24 +1,25 @@
-﻿import { randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Db } from 'mongodb';
 import { config } from './config.js';
 
 export type Status = 'queued' | 'sent' | 'delivered' | 'failed';
 export type Change = { id: string; type: string; contact: string } & Record<string, unknown>;
 
-export interface Conversation {
+export interface ChangeSource {
   _id: string;
   workspace: string;
   contact: string;
-  activity: Date;
-  assignee: string | null;
-  closed: boolean;
+  occurredAt?: Date;
   changes?: Change[];
 }
 
-export interface Message {
-  _id: string;
-  workspace: string;
-  contact: string;
+export interface Conversation extends ChangeSource {
+  activity: Date;
+  assignee: string | null;
+  closed: boolean;
+}
+
+export interface Message extends ChangeSource {
   direction: 'inbound' | 'outbound';
   occurredAt: Date;
   text: string;
@@ -27,7 +28,6 @@ export interface Message {
   status?: Status;
   attempts?: number;
   nextAttempt?: Date;
-  changes?: Change[];
 }
 
 export const knownWorkspace = (workspace: unknown): workspace is string =>
@@ -48,9 +48,20 @@ export function createStore(db: Db) {
     }, { upsert: true });
   }
 
+  async function saveMessage({ _id, ...message }: Message) {
+    const saved = await messages.findOneAndUpdate({ _id }, { $setOnInsert: message }, {
+      upsert: true, returnDocument: 'after', projection: { workspace: 1, contact: 1, occurredAt: 1 },
+    });
+    if (!saved) throw new Error('MongoDB did not return the stored message');
+    // Use the winning insert, even when a duplicate supplies different details.
+    await ensureConversation(saved.workspace, saved.contact, saved.occurredAt);
+  }
+
   return {
+    ensureConversation,
     conversations,
     messages,
+    changeSources: [conversations.collectionName, messages.collectionName].map(name => db.collection<ChangeSource>(name)),
     async init() {
       await Promise.all([
         conversations.createIndex({ workspace: 1, activity: -1, _id: 1 }),
@@ -61,24 +72,18 @@ export function createStore(db: Db) {
       ]);
     },
     async inbound(workspace: string, contact: string, text: string, messageId: string, occurredAt: Date) {
-      const id = key(workspace, 'inbound', messageId);
-      if (await messages.findOne({ _id: id }, { projection: { _id: 1 } })) return;
-      await ensureConversation(workspace, contact, occurredAt);
-      await messages.updateOne({ _id: id }, {
-        $setOnInsert: { workspace, contact, text, messageId, occurredAt, direction: 'inbound',
-          changes: [change('message.inbound', contact, { message_id: messageId })] },
-      }, { upsert: true });
+      await saveMessage({
+        _id: key(workspace, 'inbound', messageId), workspace, contact, text, messageId, occurredAt, direction: 'inbound',
+        changes: [change('message.inbound', contact, { message_id: messageId })],
+      });
     },
     async reply(workspace: string, contact: string, text: string, clientRef: string) {
-      const id = key(workspace, 'outbound', clientRef);
-      if (await messages.findOne({ _id: id }, { projection: { _id: 1 } })) return;
       const occurredAt = new Date();
-      await ensureConversation(workspace, contact, occurredAt);
-      await messages.updateOne({ _id: id }, {
-        $setOnInsert: { workspace, contact, text, clientRef, occurredAt, direction: 'outbound',
-          status: 'queued', attempts: 0, nextAttempt: occurredAt,
-          changes: [change('message.status', contact, { client_ref: clientRef, status: 'queued' })] },
-      }, { upsert: true });
+      await saveMessage({
+        _id: key(workspace, 'outbound', clientRef), workspace, contact, text, clientRef, occurredAt, direction: 'outbound',
+        status: 'queued', attempts: 0, nextAttempt: occurredAt,
+        changes: [change('message.status', contact, { client_ref: clientRef, status: 'queued' })],
+      });
     },
     async status(workspace: string, clientRef: string, messageId: string | undefined, status: Status) {
       const id = key(workspace, 'outbound', clientRef);

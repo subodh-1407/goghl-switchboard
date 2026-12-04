@@ -1,4 +1,4 @@
-﻿import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Redis } from 'ioredis';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -8,7 +8,6 @@ import { knownWorkspace } from './store.js';
 
 export type Session = {
   sub: string;
-  name: string;
   workspaces: { id: string; role: 'admin' | 'agent' }[];
 };
 
@@ -109,7 +108,7 @@ export function createAuth(redis: Redis) {
       }
       const workspaces = payload.workspaces.filter(item => item && knownWorkspace(item.id) &&
         (item.role === 'admin' || item.role === 'agent')).map(({ id, role }) => ({ id, role }));
-      const user: Session = { sub: payload.sub, name: typeof payload.name === 'string' ? payload.name : payload.sub, workspaces };
+      const user: Session = { sub: payload.sub, workspaces };
       const id = randomToken();
       const previous = readCookie(req.headers.cookie, sessionCookie);
       if (previous) await redis.del(prefix + 'session:' + previous);
