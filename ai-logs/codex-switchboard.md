@@ -74,4 +74,4 @@ Assessment window is 6:00 PM – 8:00 PM IST, so I am keeping `SUBMISSION.md` cl
 Checked the workspace against the brief's submission checklist:
 - `switchboard.json`, `README.md`, `DECISIONS.md`, the Windows Docker checker wrapper, and focused contract tests are present and verified for clean-clone startup.
 - Once your `npm run check:full` finishes at **75/75**, commit the updated `CHECK_REPORT.json` along with your exported transcripts in `ai-logs/` (note that any earlier ChatGPT session transcript will also need to be added there if available).
-- Keep `SUBMISSION.md` closed until 7:50 PM IST, then follow its instructions to push the final commit, switch the repository from private to public, and submit the form before 8:00 PM IST.
+- Keep `SUBMISSION.md` closed until 7:50 PM IST, then follow its instructions to push the final commit, switch the repository from private to public, and submit the form before 8:00 PM IST .
