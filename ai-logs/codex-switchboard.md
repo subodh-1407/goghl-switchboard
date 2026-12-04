@@ -305,3 +305,81 @@ I’ll check the rerun now and push the verified artifacts to the private repo a
 ## Codex · 4 Dec 2026, 6:53:58 pm IST
 
 The rerun finished at 75/75. I’m committing the generated report and refreshed Codex transcript now.
+
+## Codex · 4 Dec 2026, 6:54:29 pm IST
+
+The build, local verification, and private push are complete. The full checker scored **75/75**, and I committed `CHECK_REPORT.json` and the genuine Codex transcript in `c3b5f23`. The working tree is clean.
+
+The only missing artifact is the actual export from your earlier ChatGPT conversation. The repo is still private, and I’ll wait for your instruction before starting the submission steps.
+
+## User · 4 Dec 2026, 6:55:12 pm IST
+
+leave that converstion ppart finfish everything other then submission and start local 
+
+
+## Codex · 4 Dec 2026, 6:55:14 pm IST
+
+The code and report are already pushed privately. I’ll start the local demo and seed a conversation for you to test.
+
+## Codex · 4 Dec 2026, 6:55:29 pm IST
+
+Switchboard is running at [localhost:5173](http://localhost:5173/). Sign in as **Ben Ortiz**, select **Acme**, and open **+14155550101**. I sent a fresh test message so you can try claiming the conversation, replying, and watching the delivery status update.
+
+The full checker scored **75/75**, and the report is pushed to the private repo at `c3b5f23`. The working tree is clean. Submission is on hold until you tell me to proceed.
+
+## User · 4 Dec 2026, 7:02:28 pm IST
+
+every 15 mins commit
+
+
+## Codex · 4 Dec 2026, 7:02:31 pm IST
+
+I’ll commit assessment changes at least every 15 minutes while work is active. The latest commit is `c3b5f23`, and the working tree is clean. The local demo can stay running without creating any code changes to commit.
+
+## User · 4 Dec 2026, 7:11:06 pm IST
+
+make a final check for evertyhitng and do let me know are we ready for final submit?
+
+
+## Codex · 4 Dec 2026, 7:11:11 pm IST
+
+I’ll check the report, required files, and private GitHub branch to confirm what’s ready for submission.
+
+## Codex · 4 Dec 2026, 7:14:29 pm IST
+
+**Technically ready.** The latest full checker report scored **75/75**, the local inbox is healthy, and GitHub confirms the private repo is at `c3b5f23b1166a21b4d4c39106e62b7d862a6ea85`. The README, decisions, grader manifest, report, and Codex export are committed.
+
+**One packet requirement remains unmet:** the earlier ChatGPT conversation export is missing. You asked to leave it out. Level 4 also remains unscored by the public checker, though the focused local contract test passed.
+
+`SUBMISSION.md` is still unopened until **7:50 p.m. IST**. The repo remains private, and the form has not been submitted.
+
+## User · 4 Dec 2026, 7:14:57 pm IST
+
+give me everything you build
+
+
+## Codex · 4 Dec 2026, 7:15:02 pm IST
+
+I’ll package the verified commit into a ZIP with the source, tests, setup docs, checker report, and Codex export.
+
+## User · 4 Dec 2026, 7:15:26 pm IST
+
+give me a text file stating evert=ything you build in this project in short
+
+
+## Codex · 4 Dec 2026, 7:15:30 pm IST
+
+I’ll create a short text file summarizing what I built and tested.
+
+## Codex · 4 Dec 2026, 7:15:38 pm IST
+
+[Download the Switchboard build summary](<C:/Users/SUBODH/OneDrive/Desktop/GoGHL/.check-logs/SWITCHBOARD_BUILD_SUMMARY.txt>). It covers what I built, what passed testing, and what was left out.
+
+## User · 4 Dec 2026, 7:15:58 pm IST
+
+make everyhting ready for submission
+
+
+## Codex · 4 Dec 2026, 7:16:01 pm IST
+
+I’ll check the time and repo state, then finish the submission prep I can do while keeping the repo private.
